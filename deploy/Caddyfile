@@ -1,0 +1,26 @@
+# Automatic HTTPS (Let's Encrypt) in front of the bot. Only the webhook path is exposed;
+# /health and everything else stay private.
+{$BOT_DOMAIN} {
+	encode gzip
+
+	@webhook {
+		method POST
+		path {$WEBHOOK_PATH}
+	}
+	handle @webhook {
+		request_body {
+			max_size 1MB
+		}
+		reverse_proxy app:3000
+	}
+
+	# Telegram Mini App (UI + API)
+	@miniapp path /app /app/* /api/*
+	handle @miniapp {
+		reverse_proxy app:3000
+	}
+
+	handle {
+		respond 404
+	}
+}
