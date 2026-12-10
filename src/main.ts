@@ -31,8 +31,12 @@ async function bootstrap(): Promise<void> {
     '/app',
     express.static(webDir, {
       index: 'index.html',
-      maxAge: config.isProduction ? '1h' : 0,
-      setHeaders: (res) => res.setHeader('X-Content-Type-Options', 'nosniff'),
+      // "no-cache" = the phone may keep a copy but must ask the server first (cheap 304 via ETag),
+      // so a deploy shows up immediately inside Telegram instead of after an hour.
+      setHeaders: (res) => {
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+        res.setHeader('Cache-Control', 'no-cache');
+      },
     }),
   );
 
