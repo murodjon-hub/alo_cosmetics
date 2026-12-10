@@ -28,7 +28,7 @@ export class StatisticsService {
   /** Only DELIVERED orders count as completed sales (revenue and best sellers). */
   async overview(actor: Actor, bestSellerLimit = 5): Promise<StatisticsOverview> {
     this.adminPolicy.assertAdmin(actor);
-    const [totalCustomers, grouped, delivered, best] = await this.prisma.$transaction([
+    const [totalCustomers, grouped, delivered, best] = await Promise.all([
       this.prisma.user.count({ where: { role: UserRole.CUSTOMER } }),
       this.prisma.order.groupBy({ by: ['status'], orderBy: { status: 'asc' }, _count: { _all: true } }),
       this.prisma.order.aggregate({ where: { status: OrderStatus.DELIVERED }, _sum: { totalAmount: true } }),

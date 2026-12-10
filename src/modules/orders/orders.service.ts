@@ -232,7 +232,7 @@ export class OrdersService {
   async listForUser(userId: string, page: number, pageSize: number): Promise<Page<Order>> {
     const p = normalizePage(page);
     const where = { userId };
-    const [items, total] = await this.prisma.$transaction([
+    const [items, total] = await Promise.all([
       this.prisma.order.findMany({ where, orderBy: { createdAt: 'desc' }, skip: p * pageSize, take: pageSize }),
       this.prisma.order.count({ where }),
     ]);
@@ -257,7 +257,7 @@ export class OrdersService {
     this.adminPolicy.assertAdmin(actor);
     const p = normalizePage(page);
     const where: Prisma.OrderWhereInput = filter.status ? { status: filter.status } : {};
-    const [items, total] = await this.prisma.$transaction([
+    const [items, total] = await Promise.all([
       this.prisma.order.findMany({ where, orderBy: { createdAt: 'desc' }, skip: p * pageSize, take: pageSize }),
       this.prisma.order.count({ where }),
     ]);

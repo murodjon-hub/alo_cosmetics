@@ -66,7 +66,7 @@ export class UsersService {
     this.adminPolicy.assertAdmin(actor);
     const p = normalizePage(page);
     const where = { role: UserRole.CUSTOMER };
-    const [items, total] = await this.prisma.$transaction([
+    const [items, total] = await Promise.all([
       this.prisma.user.findMany({ where, orderBy: { createdAt: 'desc' }, skip: p * pageSize, take: pageSize }),
       this.prisma.user.count({ where }),
     ]);
@@ -77,7 +77,7 @@ export class UsersService {
     this.adminPolicy.assertAdmin(actor);
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user) throw new DomainError('NOT_FOUND');
-    const [orderCount, delivered] = await this.prisma.$transaction([
+    const [orderCount, delivered] = await Promise.all([
       this.prisma.order.count({ where: { userId } }),
       this.prisma.order.aggregate({
         where: { userId, status: OrderStatus.DELIVERED },

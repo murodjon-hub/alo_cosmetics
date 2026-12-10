@@ -21,12 +21,33 @@ export type WebAppRequest = Request & { webAppAuth?: WebAppAuth };
  * Development-only browser preview: when NODE_ENV != production and WEBAPP_DEV_USER_ID is set,
  * requests without initData act as that user.
  */
+const USER_CACHE_TTL_MS = 5 * 60_000;
+const USER_CACHE_MAX = 10_000;
+
 @Injectable()
 export class WebAppAuthGuard implements CanActivate {
+  /**
+   * Recently registered users, keyed by Telegram id. The Mini App fires several API calls per
+   * screen; without this each one would write the user to the database (a slow round trip to
+   * Atlas). Same approach as the chat bot's authMiddleware. Concurrent first calls share one write.
+   */
+  private readonly recent = new Map<number, { user: Promise<User>; fingerprint: string; at: number }>();
+
   constructor(
     private readonly config: AppConfigService,
     private readonly users: UsersService,
   ) {}
+
+  private registerCached(tgUser: WebAppUser): Promise<User> {
+    const fingerprint = [tgUser.username, tgUser.first_name, tgUser.last_name, tgUser.language_code].join('|');
+    const hit = this.recent.get(tgUser.id);
+    if (hit && hit.fingerprint === fingerprint && Date.now() - hit.at < USER_CACHE_TTL_MS) return hit.user;
+    const user = this.users.registerOrUpdate(tgUser);
+    if (this.recent.size >= USER_CACHE_MAX) this.recent.clear();
+    this.recent.set(tgUser.id, { user, fingerprint, at: Date.now() });
+    user.catch(() => this.recent.delete(tgUser.id)); // never cache a failed write
+    return user;
+  }
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const req = context.switchToHttp().getRequest<WebAppRequest>();
@@ -40,7 +61,7 @@ export class WebAppAuthGuard implements CanActivate {
     }
     if (!tgUser) throw new UnauthorizedException({ error: 'UNAUTHORIZED' });
 
-    const user = await this.users.registerOrUpdate(tgUser);
+    const user = await this.registerCached(tgUser);
     req.webAppAuth = { user, actor: this.users.toActor(user), viaInitData: header.startsWith('tma ') };
     return true;
   }

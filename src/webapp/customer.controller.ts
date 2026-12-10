@@ -7,6 +7,7 @@ import { RateLimitService } from '../bot/services/rate-limit.service';
 import { NotificationService } from '../bot/services/notification.service';
 import { CartService } from '../modules/cart/cart.service';
 import { OrdersService } from '../modules/orders/orders.service';
+import { UsersService } from '../modules/users/users.service';
 import { WebAppAuth, WebAppAuthGuard } from './webapp-auth.guard';
 import { AddCartItemDto, PageQueryDto, SetQuantityDto, WebCheckoutDto } from './webapp.dto';
 import { serializeCart, serializeOrder, serializeOrderSummary } from './webapp.serializers';
@@ -26,11 +27,13 @@ export class CustomerController {
     private readonly rateLimit: RateLimitService,
     private readonly notifications: NotificationService,
     private readonly adminPolicy: AdminPolicy,
+    private readonly users: UsersService,
   ) {}
 
   @Get('me')
-  me(@WebAppUserAuth() auth: WebAppAuth) {
-    const u = auth.user;
+  async me(@WebAppUserAuth() auth: WebAppAuth) {
+    // Fresh read: the guard's user may be cached, but checkout updates fullName/phone (form prefill).
+    const u = (await this.users.findByTelegramId(auth.user.telegramId)) ?? auth.user;
     return {
       firstName: u.firstName,
       fullName: u.fullName,

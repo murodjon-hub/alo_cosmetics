@@ -64,7 +64,7 @@ export class ProductsService {
       ];
     }
     const p = normalizePage(page);
-    const [items, total] = await this.prisma.$transaction([
+    const [items, total] = await Promise.all([
       this.prisma.product.findMany({
         where,
         include: { variants: VARIANTS_ACTIVE, category: true },
@@ -100,7 +100,7 @@ export class ProductsService {
     pageSize: number,
   ): Promise<Page<ProductWithVariants>> {
     const p = normalizePage(page);
-    const [items, total] = await this.prisma.$transaction([
+    const [items, total] = await Promise.all([
       this.prisma.product.findMany({
         where,
         include: { variants: VARIANTS_ACTIVE, category: true },
@@ -124,7 +124,7 @@ export class ProductsService {
     this.adminPolicy.assertAdmin(actor);
     const p = normalizePage(page);
     const where: Prisma.ProductWhereInput = { isDeleted: false, ...(categoryId ? { categoryId } : {}) };
-    const [items, total] = await this.prisma.$transaction([
+    const [items, total] = await Promise.all([
       this.prisma.product.findMany({
         where,
         include: { variants: VARIANTS_ALL, category: true },
