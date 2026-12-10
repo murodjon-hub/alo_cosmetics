@@ -35,10 +35,9 @@ img { display: block; max-width: 100%; }
 /* ---------- hero ---------- */
 .hero {
   position: relative; overflow: hidden; border-radius: 20px; padding: 20px 18px; min-height: 170px;
-  /* Photo: Brooke Lark, Unsplash (Unsplash License) — https://unsplash.com/photos/hp3MgIy-uEI */
   background:
-    linear-gradient(90deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.85) 40%, rgba(255, 255, 255, 0) 68%),
-    url('img/banner.jpg') 72% 50% / cover no-repeat,
+    linear-gradient(90deg, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0.88) 45%, rgba(255, 255, 255, 0) 75%),
+    url('img/banner.webp') 85% 50% / cover no-repeat,
     #f3f3f1;
   box-shadow: var(--shadow);
 }

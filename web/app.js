@@ -176,8 +176,8 @@
         ${state.me && state.me.isAdmin ? '<a class="btn ghost" href="admin.html">Admin</a>' : ''}
       </div>
       <section class="hero">
-        <h2>Go'zalligingiz porlasin</h2>
-        <p>Original kosmetika mahsulotlari.</p>
+        <h2>Koreya go‘zalligi endi sizga yaqin!</h2>
+        <p>100% original kosmetika.</p>
         <button class="btn" id="heroAll" type="button">Hammasini ko'rish</button>      </section>
       <label class="search">
         <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
