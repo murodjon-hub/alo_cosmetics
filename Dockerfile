@@ -27,10 +27,11 @@ COPY --from=build --chown=node:node /app/node_modules ./node_modules
 COPY --from=build --chown=node:node /app/dist ./dist
 COPY --from=build --chown=node:node /app/prisma ./prisma
 COPY --chown=node:node web ./web
+COPY --chown=node:node scripts/mongo-rules.mjs ./scripts/mongo-rules.mjs
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
   CMD wget -qO- "http://127.0.0.1:${PORT}/health" >/dev/null 2>&1 || exit 1
 ENTRYPOINT ["/sbin/tini", "--"]
-# Apply pending migrations, then start. Migrations are idempotent and safe to run on every start.
-CMD ["sh", "-c", "./node_modules/.bin/prisma migrate deploy && exec node dist/src/main.js"]
+# Create the MongoDB indexes from the schema (idempotent), then start.
+CMD ["sh", "-c", "./node_modules/.bin/prisma db push --skip-generate && node scripts/mongo-rules.mjs && exec node dist/src/main.js"]

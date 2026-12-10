@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="light" />
+  <meta name="robots" content="noindex" />
+  <title>Admin panel</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="admin.css" />
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body class="admin">
+  <header class="a-head">
+    <div class="a-head-in">
+      <div>
+        <h1>Admin panel</h1>
+        <div class="sub" id="shopName"></div>
+      </div>
+      <a class="btn ghost" href="./">Do'kon</a>
+    </div>
+    <nav class="a-tabs" id="tabs" aria-label="Bo'limlar" hidden>
+      <button class="a-tab active" data-tab="orders" type="button">Buyurtmalar <span class="a-count" id="pendingCount" hidden></span></button>
+      <button class="a-tab" data-tab="products" type="button">Mahsulotlar</button>
+      <button class="a-tab" data-tab="categories" type="button">Kategoriyalar</button>
+      <button class="a-tab" data-tab="customers" type="button">Mijozlar</button>
+      <button class="a-tab" data-tab="stats" type="button">Statistika</button>
+    </nav>
+  </header>
+
+  <main id="view" class="view a-view" aria-live="polite"></main>
+
+  <div id="sheet" class="sheet" hidden>
+    <div class="sheet-backdrop" data-act="close"></div>
+    <div class="sheet-panel" role="dialog" aria-modal="true">
+      <button class="sheet-close" data-act="close" type="button" aria-label="Yopish">✕</button>
+      <div id="sheetBody" class="a-sheet"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" hidden></div>
+
+  <script src="admin.js"></script>
+</body>
+</html>

@@ -1,5 +1,7 @@
-// Perfume Telegram shop — database schema.
+// Perfume Telegram shop — database schema (MongoDB Atlas).
 // Money is stored as integers in the smallest currency unit (KRW: whole won).
+// Ids stay UUID strings (stored as `_id`) so URLs, validators and callback data are unchanged.
+// Schema changes are applied with `npx prisma db push` (Prisma Migrate does not support MongoDB).
 
 generator client {
   provider      = "prisma-client-js"
@@ -7,7 +9,7 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "mongodb"
   url      = env("DATABASE_URL")
 }
 
@@ -30,30 +32,30 @@ enum PaymentMethod {
 }
 
 model User {
-  id           String   @id @default(uuid()) @db.Uuid
+  id           String   @id @default(uuid()) @map("_id")
   telegramId   BigInt   @unique
-  username     String?  @db.VarChar(64)
-  firstName    String?  @db.VarChar(128)
-  lastName     String?  @db.VarChar(128)
-  fullName     String?  @db.VarChar(128) // last name entered at checkout
-  phone        String?  @db.VarChar(32) // last phone entered at checkout
-  languageCode String?  @db.VarChar(8)
+  username     String?
+  firstName    String?
+  lastName     String?
+  fullName     String? // last name entered at checkout
+  phone        String? // last phone entered at checkout
+  languageCode String?
   role         UserRole @default(CUSTOMER)
   isBlocked    Boolean  @default(false) // user blocked the bot
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  cartItems      CartItem[]
-  orders         Order[]
-  statusChanges  OrderStatusHistory[]
+  cartItems     CartItem[]
+  orders        Order[]
+  statusChanges OrderStatusHistory[]
 
   @@index([role])
   @@index([createdAt])
 }
 
 model Category {
-  id        String   @id @default(uuid()) @db.Uuid
-  name      String   @db.VarChar(64)
+  id        String   @id @default(uuid()) @map("_id")
+  name      String   @unique
   sortOrder Int      @default(0)
   isActive  Boolean  @default(true)
   createdAt DateTime @default(now())
@@ -61,17 +63,16 @@ model Category {
 
   products Product[]
 
-  @@unique([name])
   @@index([isActive, sortOrder])
 }
 
 model Product {
-  id          String   @id @default(uuid()) @db.Uuid
-  categoryId  String   @db.Uuid
-  name        String   @db.VarChar(128)
-  brand       String   @db.VarChar(64)
-  description String   @default("") @db.VarChar(2000)
-  photoFileId String?  @db.VarChar(255) // Telegram file_id of the uploaded photo
+  id          String   @id @default(uuid()) @map("_id")
+  categoryId  String
+  name        String
+  brand       String
+  description String   @default("")
+  photoFileId String? // Telegram file_id of the uploaded photo
   isActive    Boolean  @default(true)
   isDeleted   Boolean  @default(false) // soft delete; keeps order history intact
   createdAt   DateTime @default(now())
@@ -87,8 +88,8 @@ model Product {
 }
 
 model ProductVariant {
-  id        String   @id @default(uuid()) @db.Uuid
-  productId String   @db.Uuid
+  id        String   @id @default(uuid()) @map("_id")
+  productId String
   sizeMl    Int
   price     Int // smallest currency unit
   stock     Int      @default(0)
@@ -105,9 +106,9 @@ model ProductVariant {
 }
 
 model CartItem {
-  id        String   @id @default(uuid()) @db.Uuid
-  userId    String   @db.Uuid
-  variantId String   @db.Uuid
+  id        String   @id @default(uuid()) @map("_id")
+  userId    String
+  variantId String
   quantity  Int
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -120,20 +121,21 @@ model CartItem {
 }
 
 model Order {
-  id             String        @id @default(uuid()) @db.Uuid
-  orderNumber    Int           @unique @default(autoincrement())
-  userId         String        @db.Uuid
+  id             String        @id @default(uuid()) @map("_id")
+  // Sequential human-readable number, allocated from the Counter collection at checkout.
+  orderNumber    Int           @unique
+  userId         String
   status         OrderStatus   @default(PENDING)
   paymentMethod  PaymentMethod @default(CASH)
-  currency       String        @db.VarChar(3)
+  currency       String
   totalAmount    Int
-  customerName   String        @db.VarChar(128)
-  phone          String        @db.VarChar(32)
-  address        String        @db.VarChar(500)
-  note           String?       @db.VarChar(500)
-  cancelReason   String?       @db.VarChar(500)
+  customerName   String
+  phone          String
+  address        String
+  note           String?
+  cancelReason   String?
   // Client-generated key that makes checkout idempotent (double clicks, retries).
-  idempotencyKey String        @unique @db.VarChar(64)
+  idempotencyKey String        @unique
   // Stock is reserved when the order is created and released at most once on cancel.
   stockReleased  Boolean       @default(false)
   createdAt      DateTime      @default(now())
@@ -148,12 +150,12 @@ model Order {
 }
 
 model OrderItem {
-  id          String  @id @default(uuid()) @db.Uuid
-  orderId     String  @db.Uuid
-  variantId   String? @db.Uuid
+  id          String  @id @default(uuid()) @map("_id")
+  orderId     String
+  variantId   String?
   // Snapshots taken at purchase time
-  productName String  @db.VarChar(128)
-  brand       String  @db.VarChar(64)
+  productName String
+  brand       String
   sizeMl      Int
   unitPrice   Int
   quantity    Int
@@ -167,12 +169,12 @@ model OrderItem {
 }
 
 model OrderStatusHistory {
-  id          String       @id @default(uuid()) @db.Uuid
-  orderId     String       @db.Uuid
+  id          String       @id @default(uuid()) @map("_id")
+  orderId     String
   fromStatus  OrderStatus?
   toStatus    OrderStatus
-  changedById String?      @db.Uuid
-  reason      String?      @db.VarChar(500)
+  changedById String?
+  reason      String?
   createdAt   DateTime     @default(now())
 
   order     Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
@@ -181,9 +183,15 @@ model OrderStatusHistory {
   @@index([orderId, createdAt])
 }
 
+// Atomic sequences (MongoDB has no autoincrement), e.g. { _id: "orderNumber", seq: 42 }.
+model Counter {
+  id  String @id @map("_id")
+  seq Int    @default(0)
+}
+
 // Telegraf session storage (survives restarts and works with several replicas).
 model BotSession {
-  key       String   @id @db.VarChar(128)
+  key       String   @id @map("_id")
   data      Json
   updatedAt DateTime @updatedAt
 

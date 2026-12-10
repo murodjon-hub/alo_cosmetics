@@ -100,10 +100,10 @@ All configuration comes from environment variables, validated at startup (the ap
 | `WEBHOOK_PATH` | `/telegram/webhook` | Webhook mode: path |
 | `WEBHOOK_SECRET` | — | Webhook mode: 16–256 chars `[A-Za-z0-9_-]`, verified on every request |
 | `DATABASE_URL` | — | **Required.** PostgreSQL URL |
-| `CURRENCY` | `KRW` | ISO 4217 code |
-| `CURRENCY_DECIMALS` | `0` | Minor-unit digits (KRW 0, USD 2). Prices are stored as integers in minor units |
+| `CURRENCY` | `UZS` | ISO 4217 code |
+| `CURRENCY_DECIMALS` | `0` | Minor-unit digits (UZS 0, USD 2). Prices are stored as integers in minor units |
 | `SHOP_NAME`, `SHOP_CONTACT_PHONE`, `SHOP_CONTACT_USERNAME`, `SHOP_CONTACT_HOURS` | | Shown in "📞 Aloqa" |
-| `TIMEZONE` | `Asia/Seoul` | Time zone for displayed dates |
+| `TIMEZONE` | `Asia/Tashkent` | Time zone for displayed dates |
 | `PAGE_SIZE` | `6` | Items per page (3–20) |
 | `MAX_CART_ITEM_QUANTITY` | `20` | Max units of one size per order |
 | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | | Used by docker compose |
@@ -276,7 +276,7 @@ Telegram ──► webhook (secret verified) / long polling
 
 ## Assumptions
 
-- Uzbek **Latin** script; dates shown in `Asia/Seoul` (configurable `TIMEZONE`).
+- Uzbek **Latin** script; dates shown in `Asia/Tashkent` (configurable `TIMEZONE`).
 - Phone numbers: international or local format, 7–15 digits, stored normalized (`+821012345678`).
 - One price per size; no discounts, coupons, delivery fee or online payment in the MVP.
 - Cancellation is allowed only from `PENDING` and `CONFIRMED` (as specified); after `CONTACTED` an order can only move forward.

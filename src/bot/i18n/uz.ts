@@ -72,14 +72,14 @@ export const STATUS_CUSTOMER_MESSAGE: Record<OrderStatus, string> = {
 
 export const T = {
   welcome: (name: string, shop: string) =>
-    `Assalomu alaykum, <b>${name}</b>! 👋\n\n<b>${shop}</b> botiga xush kelibsiz.\nAsl atirlarni qulay narxda buyurtma qiling — to‘lov yetkazib berilganda naqd pulda.\n\nQuyidagi menyudan tanlang 👇`,
+    `Assalomu alaykum, <b>${name}</b>! 👋\n\n<b>${shop}</b> botiga xush kelibsiz.\nOriginal kosmetika mahsulotlarini qulay narxda buyurtma qiling.\n\nQuyidagi menyudan tanlang 👇`,
   mainMenu: 'Bosh menyu 👇',
   unknownCommand: 'Iltimos, quyidagi menyudan foydalaning 👇',
   privateOnly: 'Bot faqat shaxsiy chatda ishlaydi.',
 
   // catalog
   chooseCategory: '📂 <b>Kategoriyani tanlang:</b>',
-  noCategories: 'Hozircha mahsulotlar mavjud emas. Tez orada yangi atirlar qo‘shiladi! 🌸',
+  noCategories: 'Hozircha mahsulotlar mavjud emas. Tez orada yangi mahsulotlar qo‘shiladi! 🌸',
   categoryProducts: (name: string, page: number, pages: number) =>
     `📂 <b>${name}</b>\nMahsulotni tanlang (${page}/${pages}):`,
   noProductsInCategory: 'Bu kategoriyada hozircha mahsulot yo‘q.',
@@ -88,13 +88,13 @@ export const T = {
   chooseSize: '👇 Hajmni tanlab savatchaga qo‘shing:',
 
   // search
-  searchPrompt: '🔎 Atir nomi yoki brendini kiriting (kamida 2 ta harf):',
+  searchPrompt: '🔎 Mahsulot nomi yoki brendini kiriting (kamida 2 ta harf):',
   searchTooShort: 'Kamida 2 ta harf kiriting.',
   searchResults: (q: string, page: number, pages: number) => `🔎 «${q}» bo‘yicha natijalar (${page}/${pages}):`,
   searchEmpty: (q: string) => `🔎 «${q}» bo‘yicha hech narsa topilmadi. Boshqa so‘z bilan urinib ko‘ring.`,
 
   // cart
-  cartEmpty: '🛒 Savatchangiz bo‘sh.\n\n«🛍 Mahsulotlar» bo‘limidan atir tanlang.',
+  cartEmpty: '🛒 Savatchangiz bo‘sh.\n\n«🛍 Mahsulotlar» bo‘limidan mahsulot tanlang.',
   cartTitle: '🛒 <b>Savatchangiz</b>',
   cartTotal: 'Jami',
   cartUnavailableNote: '⚠️ Belgilangan mahsulotlar hozir yetarli emas — miqdorini kamaytiring yoki o‘chiring.',
@@ -105,11 +105,11 @@ export const T = {
   // checkout
   checkoutName: '👤 <b>1/4.</b> Ism va familiyangizni kiriting:',
   checkoutPhone:
-    '📱 <b>2/4.</b> Telefon raqamingizni yuboring.\nPastdagi «📱 Raqamni yuborish» tugmasini bosing yoki raqamni yozing (masalan: +821012345678):',
+    '📱 <b>2/4.</b> Telefon raqamingizni yuboring.\nPastdagi «📱 Raqamni yuborish» tugmasini bosing yoki raqamni yozing (masalan: +998 90 123 45 67):',
   checkoutAddress: '📍 <b>3/4.</b> Yetkazib berish manzilini to‘liq kiriting (shahar, tuman, ko‘cha, uy):',
   checkoutNote: '📝 <b>4/4.</b> Buyurtmaga izoh qoldirasizmi? (ixtiyoriy)\nIzohni yozing yoki «⏭ O‘tkazib yuborish» tugmasini bosing.',
   invalidName: 'Ism 2 tadan 128 tagacha belgidan iborat bo‘lishi kerak. Qaytadan kiriting:',
-  invalidPhone: 'Telefon raqami noto‘g‘ri. Masalan: +821012345678. Qaytadan kiriting:',
+  invalidPhone: 'Telefon raqami noto‘g‘ri. Masalan: +998 90 123 45 67 yoki 90 123 45 67. Qaytadan kiriting:',
   foreignContact: 'Iltimos, o‘zingizning raqamingizni yuboring.',
   invalidAddress: 'Manzil 5 tadan 500 tagacha belgidan iborat bo‘lishi kerak. Qaytadan kiriting:',
   invalidNote: 'Izoh 500 belgidan oshmasligi kerak. Qaytadan kiriting:',

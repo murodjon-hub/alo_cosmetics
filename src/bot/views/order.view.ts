@@ -15,7 +15,7 @@ export interface CheckoutDraft {
   note?: string;
 }
 
-let displayTimezone = 'Asia/Seoul';
+let displayTimezone = 'Asia/Tashkent';
 
 /** Set once at startup from the TIMEZONE environment variable. */
 export function setDisplayTimezone(tz: string): void {

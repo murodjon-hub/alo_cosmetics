@@ -1,27 +1,11 @@
-# Production stack: PostgreSQL + bot (+ optional Caddy for automatic HTTPS in webhook mode).
+# Production stack: bot (+ optional Caddy for automatic HTTPS in webhook mode).
+# The database is MongoDB Atlas, given by DATABASE_URL in .env.
 #   cp .env.example .env    # fill in real values
-#   docker compose up -d --build                     # bot + database
+#   docker compose up -d --build                     # bot
 #   docker compose --profile proxy up -d --build     # + Caddy (HTTPS for the webhook)
 name: perfume-bot
 
 services:
-  db:
-    image: postgres:16-alpine
-    restart: unless-stopped
-    environment:
-      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
-      POSTGRES_DB: ${POSTGRES_DB:-perfume_bot}
-    volumes:
-      - pgdata:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
-      interval: 10s
-      timeout: 5s
-      retries: 10
-    networks: [internal]
-    # No ports published: the database is reachable only from the app container.
-
   app:
     build: .
     image: perfume-telegram-bot:latest
@@ -30,16 +14,10 @@ services:
     environment:
       NODE_ENV: production
       PORT: 3000
-      # Overrides DATABASE_URL from .env so the app talks to the "db" service.
-      # URL-encode the password if it contains special characters (@ : / ? #).
-      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-perfume_bot}?schema=public
-    depends_on:
-      db:
-        condition: service_healthy
     # Bound to localhost only; the public HTTPS entry point is Caddy (or your own reverse proxy).
     ports:
       - "127.0.0.1:3000:3000"
-    networks: [internal, web]
+    networks: [web] # needs outbound internet for Telegram and Atlas
     logging:
       driver: json-file
       options: { max-size: "10m", max-file: "5" }
@@ -62,11 +40,8 @@ services:
     networks: [web]
 
 volumes:
-  pgdata:
   caddy_data:
   caddy_config:
 
 networks:
-  internal:
-    internal: true
   web:

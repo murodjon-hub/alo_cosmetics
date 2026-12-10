@@ -9,6 +9,8 @@ import { validateInitData, WebAppUser } from './init-data';
 export interface WebAppAuth {
   user: User;
   actor: Actor;
+  /** true when the identity was proven by Telegram-signed initData (false: dev browser preview). */
+  viaInitData: boolean;
 }
 
 export type WebAppRequest = Request & { webAppAuth?: WebAppAuth };
@@ -39,7 +41,7 @@ export class WebAppAuthGuard implements CanActivate {
     if (!tgUser) throw new UnauthorizedException({ error: 'UNAUTHORIZED' });
 
     const user = await this.users.registerOrUpdate(tgUser);
-    req.webAppAuth = { user, actor: this.users.toActor(user) };
+    req.webAppAuth = { user, actor: this.users.toActor(user), viaInitData: header.startsWith('tma ') };
     return true;
   }
 }

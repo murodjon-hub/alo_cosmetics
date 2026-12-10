@@ -23,7 +23,7 @@ export const TA = {
     `🛍 <b>Mahsulotlar${category ? ` — ${category}` : ''}</b> — ${total} ta (${page}/${pages}):`,
   noProducts: 'Mahsulotlar yo‘q. «➕ Yangi mahsulot» tugmasi orqali qo‘shing.',
   addProduct: '➕ Yangi mahsulot',
-  newName: '🆕 <b>Yangi mahsulot</b>\n\n1/6. Mahsulot nomini kiriting (masalan: <i>Sauvage Eau de Parfum</i>):',
+  newName: '🆕 <b>Yangi mahsulot</b>\n\n1/6. Mahsulot nomini kiriting (masalan: <i>Snail Mucin 96% Essence</i>):',
   newBrand: '2/6. Brend nomini kiriting (masalan: <i>Dior</i>):',
   newCategory: '3/6. Kategoriyani tanlang:',
   newCategoryNone: 'Avval kamida bitta faol kategoriya yarating («📂 Kategoriyalar»).',

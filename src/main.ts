@@ -19,6 +19,9 @@ async function bootstrap(): Promise<void> {
     app.use(app.get(BotService).webhookMiddleware());
   }
 
+  // Admin page photo upload: the image is the raw request body (JSON bodies are untouched).
+  app.use('/api/admin', express.raw({ type: ['image/jpeg', 'image/png', 'image/webp'], limit: '5mb' }));
+
   // Telegram Mini App UI (static files). API lives under /api.
   // src/main.ts (ts-node) → ../web ; dist/src/main.js (build) → ../../web
   const webDir =

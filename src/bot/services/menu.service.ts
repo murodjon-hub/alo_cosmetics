@@ -30,6 +30,13 @@ export class MenuService {
 
   async adminMenu(ctx: BotContext, text: string = TA.welcome): Promise<void> {
     await replyWithKeyboard(ctx, text, adminMainMenu());
+    const url = this.config.webAppUrl;
+    if (url && text === TA.welcome) {
+      const adminUrl = new URL('admin.html', url.endsWith('/') ? url : `${url}/`).toString();
+      await ctx.reply('🖥 Admin panelni ilovada ochish:', {
+        reply_markup: { inline_keyboard: [[{ text: '🖥 Admin panel', web_app: { url: adminUrl } }]] },
+      });
+    }
   }
 
   /** Menu matching the user's role — used after a dialogue finishes or is cancelled. */

@@ -8,6 +8,29 @@ export function isUniqueViolation(e: unknown, field?: string): boolean {
   return Array.isArray(target) ? target.includes(field) : String(target ?? '').includes(field);
 }
 
+/**
+ * MongoDB aborts one of two transactions that touch the same document (PostgreSQL would make it
+ * wait instead). Such an abort is safe to retry: nothing from the aborted transaction was written.
+ */
+export function isTransientTxError(e: unknown): boolean {
+  if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2034') return true;
+  const message = e instanceof Error ? e.message : '';
+  return /WriteConflict|TransientTransactionError|write conflict/i.test(message);
+}
+
+/** Runs `fn`, retrying transient transaction conflicts with jittered backoff. */
+export async function withTxRetry<T>(fn: () => Promise<T>, attempts = 8): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await fn();
+    } catch (e) {
+      if (attempt >= attempts || !isTransientTxError(e)) throw e;
+      const delay = Math.min(400, 15 * 2 ** attempt) * (0.5 + Math.random());
+      await new Promise((resolve) => setTimeout(resolve, delay));
+    }
+  }
+}
+
 /** Map well-known Prisma errors to domain errors; return anything else unchanged. */
 export function mapPrismaError(e: unknown): unknown {
   if (e instanceof Prisma.PrismaClientKnownRequestError) {

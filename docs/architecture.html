@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Do'kon boti — arxitektura</title>
+<style>
+  :root {
+    --bg: #f5f7f5; --text: #1c2420; --muted: #5f6e66; --line: #cfd8d2;
+    --card: #ffffff; --zone: #eaf1ec; --zone-line: #b9cdc0;
+    --accent: #1f6b4a; --accent-soft: #e0f0e6;
+    --ext: #eef1f8; --ext-line: #b4c0de;
+    --db: #fff6dd; --db-line: #dcc27a;
+    --warn-bg: #fdf1e7; --warn-text: #7a4410; --arrow: #51625a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #141917; --text: #e6ece8; --muted: #9aa9a1; --line: #36423c;
+      --card: #1f2623; --zone: #1a2420; --zone-line: #3c5446;
+      --accent: #6fcf9f; --accent-soft: #1f3a2d;
+      --ext: #1e2433; --ext-line: #45527a;
+      --db: #2f2a17; --db-line: #7d6c33;
+      --warn-bg: #33261a; --warn-text: #f0c9a0; --arrow: #a3b3ab;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; }
+  main { max-width: 1180px; margin: 0 auto; padding: 28px 20px 48px; }
+  h1 { margin: 0 0 4px; font-size: 26px; }
+  .lead { margin: 0 0 20px; color: var(--muted); max-width: 70ch; }
+  .frame { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px; overflow-x: auto; }
+  svg { display: block; width: 100%; min-width: 900px; height: auto; }
+  svg text { font-family: inherit; fill: var(--text); }
+  .t { font-size: 14px; font-weight: 700; }
+  .s { font-size: 12px; fill: var(--muted); }
+  .zt { font-size: 13px; font-weight: 700; fill: var(--accent); letter-spacing: .3px; }
+  .lbl { font-size: 12px; fill: var(--muted); }
+  .box { fill: var(--card); stroke: var(--line); stroke-width: 1.2; }
+  .zone { fill: var(--zone); stroke: var(--zone-line); stroke-width: 1.4; stroke-dasharray: 6 5; }
+  .srv { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.4; }
+  .ext { fill: var(--ext); stroke: var(--ext-line); stroke-width: 1.2; }
+  .dbb { fill: var(--db); stroke: var(--db-line); stroke-width: 1.4; }
+  .ar { stroke: var(--arrow); stroke-width: 1.6; fill: none; }
+  .head { fill: var(--arrow); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; margin-top: 18px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+  .card h2 { margin: 0 0 8px; font-size: 16px; }
+  .card ol, .card ul { margin: 0; padding-left: 20px; }
+  .card li { margin: 3px 0; }
+  .warn { background: var(--warn-bg); color: var(--warn-text); border-color: transparent; }
+  code { font-family: Consolas, "Cascadia Mono", monospace; font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Do'kon boti — arxitektura</h1>
+  <p class="lead">Telegram bot, Mini App (do'kon va admin panel) hamda ma'lumotlar bazasi qanday bog'langani. Hozir server qismi to'liq bitta kompyuterda ishlaydi.</p>
+
+  <div class="frame">
+    <svg viewBox="0 0 1120 700" role="img" aria-label="Arxitektura sxemasi: foydalanuvchilar, Telegram, ngrok, bot server va PostgreSQL bazasi">
+      <defs>
+        <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path class="head" d="M0 0L10 5L0 10z"/>
+        </marker>
+      </defs>
+
+      <!-- users -->
+      <rect class="zone" x="30" y="30" width="200" height="470" rx="16"/>
+      <text class="zt" x="46" y="56">FOYDALANUVCHILAR</text>
+      <text class="s" x="46" y="74">Mijozlar va adminlar,</text>
+      <text class="s" x="46" y="90">Telegram ilovasi</text>
+      <rect class="box" x="46" y="112" width="168" height="70" rx="12"/>
+      <text class="t" x="130" y="143" text-anchor="middle">Bot bilan chat</text>
+      <text class="s" x="130" y="162" text-anchor="middle">menyu, buyurtma, xabarlar</text>
+      <rect class="box" x="46" y="385" width="168" height="80" rx="12"/>
+      <text class="t" x="130" y="416" text-anchor="middle">Mini App</text>
+      <text class="s" x="130" y="435" text-anchor="middle">Do'kon sahifasi</text>
+      <text class="s" x="130" y="451" text-anchor="middle">Admin panel</text>
+
+      <!-- internet -->
+      <text class="zt" x="410" y="56" text-anchor="middle">INTERNET</text>
+      <rect class="ext" x="320" y="112" width="180" height="70" rx="12"/>
+      <text class="t" x="410" y="143" text-anchor="middle">Telegram serverlari</text>
+      <text class="s" x="410" y="162" text-anchor="middle">Bot API</text>
+      <rect class="ext" x="320" y="385" width="180" height="80" rx="12"/>
+      <text class="t" x="410" y="416" text-anchor="middle">ngrok tunnel</text>
+      <text class="s" x="410" y="435" text-anchor="middle">ochiq HTTPS manzil</text>
+      <text class="s" x="410" y="451" text-anchor="middle">…ngrok-free.dev</text>
+
+      <!-- this PC -->
+      <rect class="zone" x="590" y="30" width="500" height="650" rx="16"/>
+      <text class="zt" x="608" y="56">SIZNING KOMPYUTERINGIZ</text>
+
+      <rect class="srv" x="615" y="72" width="450" height="418" rx="14"/>
+      <text class="t" x="633" y="97">Bot server — NestJS, port 3000</text>
+
+      <rect class="box" x="635" y="112" width="180" height="70" rx="12"/>
+      <text class="t" x="725" y="143" text-anchor="middle">Telegram bot</text>
+      <text class="s" x="725" y="162" text-anchor="middle">Telegraf: menyu, admin</text>
+
+      <rect class="box" x="635" y="378" width="180" height="94" rx="12"/>
+      <text class="t" x="725" y="403" text-anchor="middle">Web va API</text>
+      <text class="s" x="725" y="422" text-anchor="middle">/app — sahifalar</text>
+      <text class="s" x="725" y="438" text-anchor="middle">/api · /api/admin</text>
+      <text class="s" x="725" y="454" text-anchor="middle">imzo va admin tekshiruvi</text>
+
+      <rect class="box" x="860" y="215" width="185" height="130" rx="12"/>
+      <text class="t" x="952" y="242" text-anchor="middle">Biznes xizmatlar</text>
+      <text class="s" x="952" y="263" text-anchor="middle">mahsulot · kategoriya</text>
+      <text class="s" x="952" y="279" text-anchor="middle">savat · buyurtma</text>
+      <text class="s" x="952" y="295" text-anchor="middle">mijoz · statistika</text>
+      <text class="s" x="952" y="325" text-anchor="middle">bazaga Prisma ORM orqali</text>
+
+      <rect class="dbb" x="615" y="540" width="450" height="122" rx="14"/>
+      <text class="t" x="840" y="568" text-anchor="middle">PostgreSQL 16 (embedded), port 54329</text>
+      <text class="s" x="840" y="592" text-anchor="middle">perfume_dev — do'kon ma'lumotlari (mahsulot, mijoz, buyurtma)</text>
+      <text class="s" x="840" y="610" text-anchor="middle">perfume_test — faqat avtomatik testlar uchun</text>
+      <text class="s" x="840" y="638" text-anchor="middle">fayllar: .pg-test-data papkasi</text>
+
+      <!-- arrows -->
+      <path class="ar" d="M216 147H318" marker-start="url(#a)" marker-end="url(#a)"/>
+      <text class="lbl" x="267" y="138" text-anchor="middle">chat</text>
+
+      <path class="ar" d="M502 147H633" marker-start="url(#a)" marker-end="url(#a)"/>
+      <text class="lbl" x="557" y="138" text-anchor="middle">xabarlar,</text>
+      <text class="lbl" x="557" y="165" text-anchor="middle">rasmlar</text>
+
+      <path class="ar" d="M214 425H318" marker-end="url(#a)"/>
+      <text class="lbl" x="267" y="416" text-anchor="middle">HTTPS</text>
+
+      <path class="ar" d="M500 425H633" marker-end="url(#a)"/>
+      <text class="lbl" x="557" y="416" text-anchor="middle">port 3000</text>
+
+      <path class="ar" d="M815 147H952V213" marker-end="url(#a)"/>
+      <path class="ar" d="M815 425H920V347" marker-end="url(#a)"/>
+      <path class="ar" d="M990 345V538" marker-end="url(#a)"/>
+      <text class="lbl" x="1000" y="520">SQL</text>
+    </svg>
+  </div>
+
+  <div class="grid">
+    <section class="card">
+      <h2>Chat orqali yo'l</h2>
+      <ol>
+        <li>Foydalanuvchi Telegramda botga yozadi.</li>
+        <li>Telegram serverlari xabarni bot serveriga yetkazadi.</li>
+        <li>Telegraf bot xizmatlarni chaqiradi, ular Prisma orqali bazaga yozadi.</li>
+        <li>Javob va bildirishnomalar Telegram orqali qaytadi.</li>
+      </ol>
+    </section>
+    <section class="card">
+      <h2>Mini App va admin panel yo'li</h2>
+      <ol>
+        <li>Telegram ichida sahifa ngrok manzili orqali ochiladi.</li>
+        <li>ngrok so'rovni kompyuterdagi 3000-portga uzatadi.</li>
+        <li>API har bir so'rovda Telegram imzosini tekshiradi; <code>/api/admin</code> faqat <code>ADMIN_TELEGRAM_IDS</code> dagi adminlarga ochiq.</li>
+        <li>Chat bilan bir xil xizmatlar va bir xil baza ishlatiladi.</li>
+      </ol>
+    </section>
+    <section class="card warn">
+      <h2>Hozirgi holatning zaif tomonlari</h2>
+      <ul>
+        <li>Bot, baza va ngrok bitta kompyuterda: u o'chsa, hammasi to'xtaydi.</li>
+        <li>Baza faqat <code>.pg-test-data</code> papkasida, zaxira nusxasi yo'q.</li>
+        <li>Embedded PostgreSQL loyihaning o'zida «faqat development» deb belgilangan.</li>
+      </ul>
+    </section>
+  </div>
+</main>
+</body>
+</html>

@@ -5,7 +5,7 @@ import { Actor, AdminPolicy } from '../../common/guards/admin-policy.service';
 import { DomainError } from '../../common/errors/domain-error';
 import { cleanText } from '../../common/utils/html';
 import { buildPage, normalizePage, Page } from '../../common/utils/pagination';
-import { isUniqueViolation } from '../../common/utils/prisma-errors';
+import { isUniqueViolation, withTxRetry } from '../../common/utils/prisma-errors';
 import { normalizePhone, validateInput } from '../../common/utils/validate';
 import { AppConfigService } from '../../config/app-config.service';
 import { PrismaService } from '../../database/prisma.service';
@@ -57,6 +57,9 @@ const DETAILS_INCLUDE = {
 } satisfies Prisma.OrderInclude;
 
 const IDEMPOTENCY_KEY = /^[A-Za-z0-9_-]{8,64}$/;
+const ORDER_NUMBER_COUNTER = 'orderNumber';
+// MongoDB transactions use snapshot isolation; Prisma rejects an isolationLevel option there.
+const TX_OPTIONS = { timeout: 15_000, maxWait: 10_000 };
 
 @Injectable()
 export class OrdersService {
@@ -94,12 +97,45 @@ export class OrdersService {
       note: input.note ? cleanText(input.note) || undefined : undefined,
     });
 
+    // A transaction aborted by a MongoDB write conflict is retried from the idempotency check, so a
+    // concurrent double submit ends with the original order (or an empty cart), never a second order.
+    await this.ensureOrderCounter();
+    const outcome = await withTxRetry(() => this.placeOrder(userId, dto, idempotencyKey, expectedTotal));
+    if (outcome.created) {
+      this.logger.log({ orderNumber: outcome.order.orderNumber }, 'Order created');
+      await this.events.emitCreated({ order: outcome.order });
+    }
+    return outcome;
+  }
+
+  /**
+   * Creates the order-number counter outside any transaction (a no-op once it exists), so
+   * concurrent checkouts only ever increment an existing document; two transactions inserting
+   * it would collide on _id.
+   */
+  private async ensureOrderCounter(): Promise<void> {
+    try {
+      await this.prisma.counter.upsert({
+        where: { id: ORDER_NUMBER_COUNTER },
+        create: { id: ORDER_NUMBER_COUNTER, seq: 0 },
+        update: {},
+      });
+    } catch (e) {
+      if (!isUniqueViolation(e)) throw e; // another request created it at the same moment
+    }
+  }
+
+  private async placeOrder(
+    userId: string,
+    dto: CheckoutDto,
+    idempotencyKey: string,
+    expectedTotal: number | undefined,
+  ): Promise<CheckoutResult> {
     const previous = await this.findByIdempotencyKey(userId, idempotencyKey);
     if (previous) return { order: previous, created: false };
 
-    let order: OrderDetails;
     try {
-      order = await this.prisma.$transaction(
+      const order = await this.prisma.$transaction(
         async (tx) => {
           const items = await tx.cartItem.findMany({
             where: { userId },
@@ -131,8 +167,16 @@ export class OrdersService {
             }
           }
 
+          // MongoDB has no autoincrement: take the next number from an atomic counter. Inside the
+          // transaction, a rolled-back checkout does not consume a number.
+          const counter = await tx.counter.update({
+            where: { id: ORDER_NUMBER_COUNTER },
+            data: { seq: { increment: 1 } },
+          });
+
           const created = await tx.order.create({
             data: {
+              orderNumber: counter.seq,
               userId,
               currency: this.config.currency.code,
               totalAmount: cart.total,
@@ -163,8 +207,9 @@ export class OrdersService {
           await tx.user.update({ where: { id: userId }, data: { fullName: dto.customerName, phone: dto.phone } });
           return created;
         },
-        { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, timeout: 15_000, maxWait: 10_000 },
+        TX_OPTIONS,
       );
+      return { order, created: true };
     } catch (e) {
       // A concurrent submit with the same key won the race: return that order instead.
       if (isUniqueViolation(e, 'idempotencyKey')) {
@@ -173,10 +218,6 @@ export class OrdersService {
       }
       throw e;
     }
-
-    this.logger.log({ orderNumber: order.orderNumber }, 'Order created');
-    await this.events.emitCreated({ order });
-    return { order, created: true };
   }
 
   private async findByIdempotencyKey(userId: string, key: string): Promise<OrderDetails | null> {
@@ -241,7 +282,9 @@ export class OrdersService {
       throw new DomainError('VALIDATION', { field: 'reason' });
     }
 
-    const result = await this.prisma.$transaction(
+    // Retried on a MongoDB write conflict; the retry re-reads the status, so a change another admin
+    // made in the meantime surfaces as INVALID_STATUS_TRANSITION instead of being applied twice.
+    const result = await withTxRetry(() => this.prisma.$transaction(
       async (tx) => {
         const current = await tx.order.findUnique({ where: { id: orderId }, include: { items: true } });
         if (!current) throw new DomainError('NOT_FOUND');
@@ -283,8 +326,8 @@ export class OrdersService {
         const order = await tx.order.findUniqueOrThrow({ where: { id: orderId }, include: DETAILS_INCLUDE });
         return { order, from, to };
       },
-      { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, timeout: 15_000, maxWait: 10_000 },
-    );
+      TX_OPTIONS,
+    ));
 
     this.logger.log({ orderNumber: result.order.orderNumber, from: result.from, to }, 'Order status changed');
     await this.events.emitStatusChanged({ ...result, changedByUserId: actor.userId });

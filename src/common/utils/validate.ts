@@ -17,11 +17,21 @@ export function validateInput<T extends object>(cls: new () => T, plain: object)
   return instance;
 }
 
-/** Keep a leading "+" and digits only. Returns null for implausible numbers. */
+/**
+ * Normalize a phone number to "+<digits>". Uzbek numbers are completed automatically:
+ * "90 123 45 67" and "998901234567" both become "+998901234567". Other international numbers
+ * are accepted only with a leading "+" (e.g. a foreign number shared from Telegram).
+ * Returns null for implausible numbers.
+ */
 export function normalizePhone(raw: string): string | null {
   const trimmed = raw.trim();
   if (!/^\+?[\d\s\-()]{7,24}$/.test(trimmed)) return null;
   const digits = trimmed.replace(/\D/g, '');
-  if (digits.length < 7 || digits.length > 15) return null;
-  return `${trimmed.startsWith('+') ? '+' : ''}${digits}`;
+  if (trimmed.startsWith('+')) {
+    if (digits.startsWith('998')) return digits.length === 12 ? `+${digits}` : null;
+    return digits.length >= 7 && digits.length <= 15 ? `+${digits}` : null;
+  }
+  if (digits.length === 9) return `+998${digits}`; // local Uzbek number: 90 123 45 67
+  if (digits.length === 12 && digits.startsWith('998')) return `+${digits}`;
+  return null;
 }

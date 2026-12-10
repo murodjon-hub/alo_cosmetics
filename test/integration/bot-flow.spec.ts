@@ -85,9 +85,7 @@ describeDb('Telegram bot flows (end-to-end)', () => {
 
   beforeEach(async () => {
     // Users are kept: the auth middleware caches user rows in memory for a few minutes.
-    await prisma.$executeRawUnsafe(
-      'TRUNCATE "OrderStatusHistory", "OrderItem", "Order", "CartItem", "ProductVariant", "Product", "Category", "BotSession" RESTART IDENTITY CASCADE',
-    );
+    await resetDb(prisma, true);
     calls.length = 0;
     const category = await prisma.category.create({ data: { name: 'Erkaklar' } });
     await prisma.product.create({

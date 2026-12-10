@@ -1,4 +1,4 @@
-/* Telegram Mini App — perfume shop (Uzbek). No build step, no external libraries. */
+/* Telegram Mini App — cosmetics shop (Uzbek). No build step, no external libraries. */
 (() => {
   'use strict';
 
@@ -36,7 +36,7 @@
     String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
   function money(amount) {
-    const cur = (state.config && state.config.currency) || { code: 'KRW', decimals: 0 };
+    const cur = (state.config && state.config.currency) || { code: 'UZS', decimals: 0 };
     const value = amount / 10 ** cur.decimals;
     const num = value.toLocaleString('ru-RU', { minimumFractionDigits: cur.decimals, maximumFractionDigits: cur.decimals });
     const symbol = { KRW: '₩', USD: '$', UZS: "so'm", EUR: '€', RUB: '₽' }[cur.code];
@@ -173,13 +173,12 @@
           <h1>Xush kelibsiz${name ? ', ' + esc(name) : ''}</h1>
           <div class="sub">${esc((state.config && state.config.shopName) || '')}</div>
         </div>
+        ${state.me && state.me.isAdmin ? '<a class="btn ghost" href="admin.html">Admin</a>' : ''}
       </div>
       <section class="hero">
-        <h2>Sizning hidingiz — sizning imzongiz</h2>
-        <p>Original atirlar. Yetkazib berishda naqd to'lov.</p>
-        <button class="btn" id="heroAll" type="button">Hammasini ko'rish</button>
-        <div class="bottle" aria-hidden="true">🧴</div>
-      </section>
+        <h2>Go'zalligingiz porlasin</h2>
+        <p>Original kosmetika mahsulotlari.</p>
+        <button class="btn" id="heroAll" type="button">Hammasini ko'rish</button>      </section>
       <label class="search">
         <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
         <input id="search" type="search" placeholder="Mahsulot qidirish" value="${esc(state.query)}" enterkeyhint="search" autocomplete="off">
@@ -459,7 +458,7 @@
         <div class="field"><label for="fName">Ism familiya</label>
           <input id="fName" name="customerName" maxlength="128" autocomplete="name" value="${esc(defaultName)}" required></div>
         <div class="field"><label for="fPhone">Telefon raqam</label>
-          <input id="fPhone" name="phone" type="tel" inputmode="tel" maxlength="24" autocomplete="tel" placeholder="+82 10 1234 5678" value="${esc(me.phone || '')}" required>
+          <input id="fPhone" name="phone" type="tel" inputmode="tel" maxlength="24" autocomplete="tel" placeholder="+998 90 123 45 67" value="${esc(me.phone || '')}" required>
           <div class="hint">Kuryer siz bilan shu raqam orqali bog'lanadi.</div></div>
         <div class="field"><label for="fAddress">Yetkazib berish manzili</label>
           <textarea id="fAddress" name="address" rows="3" maxlength="500" placeholder="Shahar, tuman, ko'cha, uy, xonadon" required></textarea></div>

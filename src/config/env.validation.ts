@@ -70,7 +70,7 @@ export class EnvironmentVariables {
   DATABASE_URL: string;
 
   @Matches(/^[A-Z]{3}$/, { message: 'CURRENCY must be an ISO 4217 code such as KRW' })
-  CURRENCY = 'KRW';
+  CURRENCY = 'UZS';
 
   @Type(() => Number)
   @IsInt()
@@ -79,11 +79,11 @@ export class EnvironmentVariables {
   CURRENCY_DECIMALS: number = 0;
 
   @IsString()
-  SHOP_NAME = "Atir Do'koni";
+  SHOP_NAME = 'Alo Cosmetics';
 
   /** IANA timezone used to display dates to users and admins. */
   @Matches(/^[A-Za-z_]+(\/[A-Za-z_+-]+)*$/)
-  TIMEZONE = 'Asia/Seoul';
+  TIMEZONE = 'Asia/Tashkent';
 
   @IsOptional()
   @IsString()

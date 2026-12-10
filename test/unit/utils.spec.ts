@@ -16,6 +16,7 @@ describe('money', () => {
   it('formats minor units', () => {
     expect(formatMoney(125000, KRW)).toBe('125 000 ₩');
     expect(formatMoney(0, KRW)).toBe('0 ₩');
+    expect(formatMoney(1250000, { code: 'UZS', decimals: 0 })).toBe("1 250 000 so'm");
     expect(formatMoney(1250, USD)).toBe('12.50 $');
     expect(formatMoney(1500, { code: 'GBP', decimals: 2 })).toBe('15.00 GBP');
   });
@@ -53,12 +54,14 @@ describe('html', () => {
 
 describe('phone normalisation', () => {
   it.each([
-    ['+82 10-1234-5678', '+821012345678'],
-    ['010 1234 5678', '01012345678'],
     ['+998 (90) 123-45-67', '+998901234567'],
+    ['90 123 45 67', '+998901234567'],
+    ['901234567', '+998901234567'],
+    ['998 99 765 43 21', '+998997654321'],
+    ['+82 10-1234-5678', '+821012345678'], // foreign numbers still work with "+"
   ])('%s → %s', (input, expected) => expect(normalizePhone(input)).toBe(expected));
 
-  it.each(['12345', 'phone', '+1-800-FLOWERS', '1'.repeat(20)])('rejects %s', (input) =>
+  it.each(['12345', 'phone', '+1-800-FLOWERS', '1'.repeat(20), '+998 90 123 45', '010 1234 5678'])('rejects %s', (input) =>
     expect(normalizePhone(input)).toBeNull(),
   );
 });
@@ -171,7 +174,7 @@ describe('environment validation', () => {
     const env = validateEnv({ ...base, PORT: '8080', PAGE_SIZE: '' });
     expect(env.PORT).toBe(8080);
     expect(env.PAGE_SIZE).toBe(6);
-    expect(env.CURRENCY).toBe('KRW');
+    expect(env.CURRENCY).toBe('UZS');
     expect(env.BOT_MODE).toBe('polling');
   });
 

@@ -1,6 +1,7 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { WebAppUserAuth } from '../common/decorators/web-app-user.decorator';
 import { DomainError } from '../common/errors/domain-error';
+import { AdminPolicy } from '../common/guards/admin-policy.service';
 import { normalizePhone } from '../common/utils/validate';
 import { RateLimitService } from '../bot/services/rate-limit.service';
 import { NotificationService } from '../bot/services/notification.service';
@@ -24,6 +25,7 @@ export class CustomerController {
     private readonly orders: OrdersService,
     private readonly rateLimit: RateLimitService,
     private readonly notifications: NotificationService,
+    private readonly adminPolicy: AdminPolicy,
   ) {}
 
   @Get('me')
@@ -34,6 +36,8 @@ export class CustomerController {
       fullName: u.fullName,
       phone: u.phone,
       languageCode: u.languageCode,
+      // UI hint only (shows the admin link); the admin API checks authorization itself.
+      isAdmin: this.adminPolicy.isAdmin(u.telegramId),
     };
   }
 

@@ -12,10 +12,10 @@ import { UsersService } from '../../src/modules/users/users.service';
 import { ADMIN_TG_ID, makeConfig } from '../helpers/config';
 
 /**
- * Integration tests run against a real PostgreSQL database given by TEST_DATABASE_URL
- * (migrations must be applied). Without it the suites are skipped.
- *   npm run db:embedded            # local PostgreSQL 16, no Docker needed
- *   TEST_DATABASE_URL=postgresql://perfume:perfume@localhost:54329/perfume_test npm run test:integration
+ * Integration tests run against a real MongoDB database given by TEST_DATABASE_URL (a replica
+ * set, e.g. Atlas; indexes created with `prisma db push`). Without it the suites are skipped.
+ * They empty every collection — use a database of its own, never the bot's real one:
+ *   TEST_DATABASE_URL=mongodb+srv://USER:PASS@cluster.example.mongodb.net/alo_cosmetics_test npm run test:integration
  */
 export const TEST_DB_URL = process.env.TEST_DATABASE_URL;
 export const describeDb = TEST_DB_URL ? describe : describe.skip;
@@ -53,10 +53,18 @@ export async function createHarness(): Promise<Harness> {
   };
 }
 
-export async function resetDb(prisma: PrismaService): Promise<void> {
-  await prisma.$executeRawUnsafe(
-    'TRUNCATE "OrderStatusHistory", "OrderItem", "Order", "CartItem", "ProductVariant", "Product", "Category", "User", "BotSession" RESTART IDENTITY CASCADE',
-  );
+/** Empties every collection (children first). Pass keepUsers to leave the User collection alone. */
+export async function resetDb(prisma: PrismaService, keepUsers = false): Promise<void> {
+  await prisma.orderStatusHistory.deleteMany();
+  await prisma.orderItem.deleteMany();
+  await prisma.order.deleteMany();
+  await prisma.cartItem.deleteMany();
+  await prisma.productVariant.deleteMany();
+  await prisma.product.deleteMany();
+  await prisma.category.deleteMany();
+  await prisma.counter.deleteMany();
+  await prisma.botSession.deleteMany();
+  if (!keepUsers) await prisma.user.deleteMany();
 }
 
 let telegramSeq = 200000000;
