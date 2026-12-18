@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { Order } from '@prisma/client';
 import { CartView } from '../modules/cart/cart.service';
 import { CategoryWithCount } from '../modules/categories/categories.service';
@@ -7,7 +8,12 @@ import { ProductWithVariants } from '../modules/products/products.service';
 
 /** Explicit JSON shapes for the Mini App (no BigInt, no internal fields). */
 
-export const photoUrl = (productId: string): string => `/api/products/${productId}/photo`;
+/**
+ * Photo URL with a version tag derived from the Telegram file_id: a new upload gives a new URL,
+ * so phones that cached the old image (Cache-Control: max-age) fetch the new one.
+ */
+export const photoUrl = (productId: string, photoFileId: string): string =>
+  `/api/products/${productId}/photo?v=${createHash('sha1').update(photoFileId).digest('hex').slice(0, 10)}`;
 
 export function serializeCategory(c: CategoryWithCount) {
   return { id: c.id, name: c.name, productCount: c.productCount };
@@ -24,7 +30,8 @@ export function serializeProduct(p: ProductWithVariants, maxPerItem: number) {
     brand: p.brand,
     description: p.description,
     category: { id: p.category.id, name: p.category.name },
-    photoUrl: p.photoFileId ? photoUrl(p.id) : null,
+    categoryIds: [p.category.id, ...(p.extraCategoryIds ?? [])],
+    photoUrl: p.photoFileId ? photoUrl(p.id, p.photoFileId) : null,
     minPrice: prices.length ? Math.min(...prices) : null,
     inStock: variants.some((v) => v.available > 0),
     variants,
@@ -40,6 +47,7 @@ export function serializeCart(cart: CartView) {
       itemId: l.itemId,
       variantId: l.variantId,
       productId: l.productId,
+      photoUrl: l.photoFileId ? photoUrl(l.productId, l.photoFileId) : null,
       name: l.productName,
       brand: l.brand,
       sizeMl: l.sizeMl,

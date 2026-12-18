@@ -42,7 +42,7 @@ export class ShopController {
   @UseGuards(WebAppAuthGuard)
   async listProducts(@Query() query: ProductQueryDto) {
     const page = await this.products.listForShop(
-      { categoryId: query.categoryId, query: query.q },
+      { categoryIds: [...(query.categoryIds ?? []), ...(query.categoryId ? [query.categoryId] : [])], query: query.q },
       query.page ?? 0,
       SHOP_PAGE_SIZE,
     );

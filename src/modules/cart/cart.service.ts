@@ -10,6 +10,7 @@ export interface CartLine {
   itemId: string;
   variantId: string;
   productId: string;
+  photoFileId: string | null;
   productName: string;
   brand: string;
   sizeMl: number;
@@ -141,6 +142,7 @@ export function toCartView(items: (CartItem & { variant: VariantFull })[]): Cart
       itemId: item.id,
       variantId: v.id,
       productId: v.productId,
+      photoFileId: v.product.photoFileId,
       productName: v.product.name,
       brand: v.product.brand,
       sizeMl: v.sizeMl,

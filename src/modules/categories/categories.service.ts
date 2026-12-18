@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Category } from '@prisma/client';
+import { Category, Prisma } from '@prisma/client';
 import { IsString, Length } from 'class-validator';
 import { Actor, AdminPolicy } from '../../common/guards/admin-policy.service';
 import { DomainError } from '../../common/errors/domain-error';
@@ -25,14 +25,25 @@ export class CategoriesService {
 
   /** Customer view: active categories that contain at least one visible product. */
   async listForCustomers(): Promise<CategoryWithCount[]> {
-    const categories = await this.prisma.category.findMany({
-      where: { isActive: true },
-      orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
-      include: { _count: { select: { products: { where: { isActive: true, isDeleted: false } } } } },
-    });
-    return categories
-      .map(({ _count, ...c }) => ({ ...c, productCount: _count.products }))
-      .filter((c) => c.productCount > 0);
+    const [categories, counts] = await Promise.all([
+      this.prisma.category.findMany({ where: { isActive: true }, orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }] }),
+      // Visible = active product whose main category is active too.
+      this.productCounts({ isActive: true, isDeleted: false, category: { isActive: true } }),
+    ]);
+    return categories.map((c) => ({ ...c, productCount: counts.get(c.id) ?? 0 })).filter((c) => c.productCount > 0);
+  }
+
+  /**
+   * Products per category, counting both the main and the extra categories of each product.
+   * One small query (two id fields per product) instead of one count per category.
+   */
+  private async productCounts(where: Prisma.ProductWhereInput): Promise<Map<string, number>> {
+    const products = await this.prisma.product.findMany({ where, select: { categoryId: true, extraCategoryIds: true } });
+    const counts = new Map<string, number>();
+    for (const p of products) {
+      for (const id of new Set([p.categoryId, ...(p.extraCategoryIds ?? [])])) counts.set(id, (counts.get(id) ?? 0) + 1);
+    }
+    return counts;
   }
 
   findActive(id: string): Promise<Category | null> {
@@ -43,22 +54,23 @@ export class CategoriesService {
 
   async listAll(actor: Actor): Promise<CategoryWithCount[]> {
     this.adminPolicy.assertAdmin(actor);
-    const categories = await this.prisma.category.findMany({
-      orderBy: [{ isActive: 'desc' }, { sortOrder: 'asc' }, { name: 'asc' }],
-      include: { _count: { select: { products: { where: { isDeleted: false } } } } },
-    });
-    return categories.map(({ _count, ...c }) => ({ ...c, productCount: _count.products }));
+    const [categories, counts] = await Promise.all([
+      this.prisma.category.findMany({ orderBy: [{ isActive: 'desc' }, { sortOrder: 'asc' }, { name: 'asc' }] }),
+      this.productCounts({ isDeleted: false }),
+    ]);
+    return categories.map((c) => ({ ...c, productCount: counts.get(c.id) ?? 0 }));
   }
 
   async get(actor: Actor, id: string): Promise<CategoryWithCount> {
     this.adminPolicy.assertAdmin(actor);
-    const category = await this.prisma.category.findUnique({
-      where: { id },
-      include: { _count: { select: { products: { where: { isDeleted: false } } } } },
-    });
+    const [category, productCount] = await Promise.all([
+      this.prisma.category.findUnique({ where: { id } }),
+      this.prisma.product.count({
+        where: { isDeleted: false, OR: [{ categoryId: id }, { extraCategoryIds: { has: id } }] },
+      }),
+    ]);
     if (!category) throw new DomainError('NOT_FOUND');
-    const { _count, ...rest } = category;
-    return { ...rest, productCount: _count.products };
+    return { ...category, productCount };
   }
 
   async create(actor: Actor, name: string): Promise<Category> {

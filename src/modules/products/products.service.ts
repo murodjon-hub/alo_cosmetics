@@ -13,6 +13,14 @@ export type ProductWithVariants = Product & { variants: ProductVariant[]; catego
 
 /** Products visible to customers: active, not deleted, in an active category. */
 const VISIBLE: Prisma.ProductWhereInput = { isActive: true, isDeleted: false, category: { isActive: true } };
+/** Products in a category, as main category or as an extra one. */
+export const inCategory = (categoryId: string): Prisma.ProductWhereInput => ({
+  OR: [{ categoryId }, { extraCategoryIds: { has: categoryId } }],
+});
+
+/** Max categories a customer can combine in one shop filter. */
+export const MAX_FILTER_CATEGORIES = 5;
+
 const VARIANTS_ACTIVE = { where: { isActive: true }, orderBy: { sizeMl: 'asc' as const } };
 const VARIANTS_ALL = { orderBy: { sizeMl: 'asc' as const } };
 
@@ -26,7 +34,7 @@ export class ProductsService {
   // ----------------------------- customer -----------------------------
 
   async listByCategory(categoryId: string, page: number, pageSize: number): Promise<Page<ProductWithVariants>> {
-    return this.listVisible({ ...VISIBLE, categoryId }, page, pageSize);
+    return this.listVisible({ ...VISIBLE, ...inCategory(categoryId) }, page, pageSize);
   }
 
   async search(query: string, page: number, pageSize: number): Promise<Page<ProductWithVariants>> {
@@ -47,15 +55,18 @@ export class ProductsService {
 
   /**
    * Shop listing for the Mini App: optional category and search filters, newest first.
+   * Several categories narrow the list: a product must be in every one of them
+   * (e.g. "Erkaklar" + "Shampun" = men's shampoos).
    * Only customer-visible products (active, not deleted, active category).
    */
   async listForShop(
-    filter: { categoryId?: string; query?: string },
+    filter: { categoryIds?: string[]; query?: string },
     page: number,
     pageSize: number,
   ): Promise<Page<ProductWithVariants>> {
     const where: Prisma.ProductWhereInput = { ...VISIBLE };
-    if (filter.categoryId) where.categoryId = filter.categoryId;
+    const categoryIds = [...new Set(filter.categoryIds ?? [])].slice(0, MAX_FILTER_CATEGORIES);
+    if (categoryIds.length) where.AND = categoryIds.map(inCategory);
     const q = filter.query ? cleanText(filter.query).slice(0, 64) : '';
     if (q.length >= 2) {
       where.OR = [
@@ -123,7 +134,7 @@ export class ProductsService {
   ): Promise<Page<ProductWithVariants>> {
     this.adminPolicy.assertAdmin(actor);
     const p = normalizePage(page);
-    const where: Prisma.ProductWhereInput = { isDeleted: false, ...(categoryId ? { categoryId } : {}) };
+    const where: Prisma.ProductWhereInput = { isDeleted: false, ...(categoryId ? inCategory(categoryId) : {}) };
     const [items, total] = await Promise.all([
       this.prisma.product.findMany({
         where,
@@ -157,10 +168,12 @@ export class ProductsService {
     });
     const sizes = new Set(dto.variants.map((v) => v.sizeMl));
     if (sizes.size !== dto.variants.length) throw new DomainError('DUPLICATE');
+    const extraCategoryIds = await this.checkExtraCategories(dto.categoryId, dto.extraCategoryIds ?? []);
     try {
       return await this.prisma.product.create({
         data: {
           categoryId: dto.categoryId,
+          extraCategoryIds,
           name: dto.name,
           brand: dto.brand,
           description: dto.description,
@@ -184,16 +197,34 @@ export class ProductsService {
       ...(input.brand !== undefined ? { brand: cleanText(input.brand) } : {}),
       ...(input.description !== undefined ? { description: input.description.trim() } : {}),
     });
-    await this.adminGet(actor, productId);
+    const current = await this.adminGet(actor, productId);
+    const data: Prisma.ProductUncheckedUpdateInput = { ...dto };
+    if (dto.categoryId !== undefined || dto.extraCategoryIds !== undefined) {
+      // Keep the extras consistent with the (possibly new) main category.
+      data.extraCategoryIds = await this.checkExtraCategories(
+        dto.categoryId ?? current.categoryId,
+        dto.extraCategoryIds ?? current.extraCategoryIds ?? [],
+      );
+    }
     try {
       return await this.prisma.product.update({
         where: { id: productId },
-        data: dto,
+        data,
         include: { variants: VARIANTS_ALL, category: true },
       });
     } catch (e) {
       throw mapPrismaError(e);
     }
+  }
+
+  /** Dedupes the extra categories, drops the main one and checks that they all exist. */
+  private async checkExtraCategories(mainId: string, extraIds: string[]): Promise<string[]> {
+    const ids = [...new Set(extraIds)].filter((id) => id !== mainId);
+    if (ids.length) {
+      const found = await this.prisma.category.count({ where: { id: { in: ids } } });
+      if (found !== ids.length) throw new DomainError('VALIDATION', { field: 'categories' });
+    }
+    return ids;
   }
 
   async setActive(actor: Actor, productId: string, isActive: boolean): Promise<ProductWithVariants> {

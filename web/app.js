@@ -20,12 +20,13 @@
     config: null,
     me: null,
     categories: [],
-    categoryId: '',
+    categoryIds: [], // selected chips; products must be in all of them
     query: '',
     products: [],
     page: 0,
     pageCount: 1,
     loadingProducts: false,
+    productsRequest: 0,
     cart: null,
     checkoutKey: null,
   };
@@ -189,8 +190,8 @@
       <div class="grid" id="grid"></div>
       <div id="gridFooter"></div>`;
 
-    $('#heroAll').onclick = () => selectCategory('');
-    $('#allCats').onclick = () => selectCategory('');
+    $('#heroAll').onclick = () => clearCategories();
+    $('#allCats').onclick = () => clearCategories();
     let t;
     $('#search').addEventListener('input', (e) => {
       clearTimeout(t);
@@ -206,34 +207,58 @@
     if (!state.products.length) loadProducts(true);
   }
 
+  const MAX_CHIPS = 5; // same limit as the API
+
   function renderChips() {
     const chips = $('#chips');
     if (!chips) return;
-    const all = [{ id: '', name: 'Hammasi' }, ...state.categories];
-    chips.innerHTML = all
-      .map((c) => `<button class="chip${c.id === state.categoryId ? ' active' : ''}" data-cat="${esc(c.id)}" type="button">${esc(c.name)}</button>`)
-      .join('');
+    const selected = new Set(state.categoryIds);
+    chips.innerHTML =
+      `<button class="chip${selected.size ? '' : ' active'}" data-cat="" type="button" aria-pressed="${!selected.size}">Hammasi</button>` +
+      state.categories
+        .map((c) => {
+          const on = selected.has(c.id);
+          return `<button class="chip${on ? ' active' : ''}" data-cat="${esc(c.id)}" type="button" aria-pressed="${on}">${on ? '✓ ' : ''}${esc(c.name)}</button>`;
+        })
+        .join('');
     chips.onclick = (e) => {
       const b = e.target.closest('[data-cat]');
-      if (b) selectCategory(b.dataset.cat);
+      if (b) toggleCategory(b.dataset.cat);
     };
   }
 
-  function selectCategory(id) {
+  /** Tapping a chip adds/removes it; several chips narrow the list (e.g. Erkaklar + Shampun). */
+  function toggleCategory(id) {
+    if (!id) return clearCategories();
+    const ids = state.categoryIds;
+    if (ids.includes(id)) state.categoryIds = ids.filter((x) => x !== id);
+    else if (ids.length >= MAX_CHIPS) return toast(`Ko'pi bilan ${MAX_CHIPS} ta kategoriya tanlash mumkin.`, true);
+    else state.categoryIds = [...ids, id];
     haptic();
-    state.categoryId = id;
+    renderChips();
+    loadProducts(true);
+  }
+
+  function clearCategories() {
+    haptic();
+    state.categoryIds = [];
     renderChips();
     loadProducts(true);
   }
 
   function listTitle() {
     if (state.query) return `«${state.query}» bo'yicha`;
-    const cat = state.categories.find((c) => c.id === state.categoryId);
-    return cat ? cat.name : 'Yangi kelganlar';
+    const names = state.categoryIds
+      .map((id) => state.categories.find((c) => c.id === id))
+      .filter(Boolean)
+      .map((c) => c.name);
+    return names.length ? names.join(' + ') : 'Yangi kelganlar';
   }
 
   async function loadProducts(reset) {
-    if (state.loadingProducts) return;
+    // A new filter (reset) always wins: quick chip taps must not be dropped while a request runs.
+    if (state.loadingProducts && !reset) return;
+    const request = ++state.productsRequest;
     state.loadingProducts = true;
     if (reset) {
       state.products = [];
@@ -242,16 +267,19 @@
     }
     try {
       const params = new URLSearchParams({ page: String(state.page) });
-      if (state.categoryId) params.set('categoryId', state.categoryId);
+      if (state.categoryIds.length) params.set('categoryIds', state.categoryIds.join(','));
       if (state.query) params.set('q', state.query);
       const res = await api('products?' + params);
+      if (request !== state.productsRequest) return; // a newer filter replaced this one
       state.products = reset ? res.items : state.products.concat(res.items);
       state.pageCount = res.pageCount;
     } catch (err) {
-      toast(errorText(err), true);
+      if (request === state.productsRequest) toast(errorText(err), true);
     } finally {
-      state.loadingProducts = false;
-      renderProducts();
+      if (request === state.productsRequest) {
+        state.loadingProducts = false;
+        renderProducts();
+      }
     }
   }
 
@@ -387,7 +415,7 @@
         .map((l) => {
           const cap = Math.min(l.stock, maxPer);
           return `<div class="line" data-item="${esc(l.itemId)}">
-            <div class="thumb">${photo({ photoUrl: '/api/products/' + l.productId + '/photo' }, '🧴')}</div>
+            <div class="thumb">${photo(l, '🧴')}</div>
             <div class="body">
               <div class="title">${esc(l.name)}</div>
               <div class="meta">${esc(l.brand)} · ${l.sizeMl} ml · ${money(l.unitPrice)}</div>

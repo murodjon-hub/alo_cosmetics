@@ -77,6 +77,7 @@
       case 'PHOTO_UPLOAD_FAILED': return "Rasmni Telegramga yuklab bo'lmadi. Avval botga /start yuboring.";
       case 'VALIDATION':
         if (p.field === 'reason') return 'Bekor qilish sababini yozing (kamida 3 ta belgi).';
+        if (p.field === 'categories') return "Kategoriyalardan biri topilmadi. Sahifani yangilang.";
         if (p.field === 'photo') return "Rasm noto'g'ri (JPEG/PNG/WebP, 5 MB gacha).";
         return "Ma'lumotlar noto'g'ri kiritilgan.";
       case 'NETWORK': return 'Internet aloqasini tekshiring.';
@@ -390,7 +391,7 @@
         ${thumb(p)}
         <div class="body">
           <div class="title">${esc(p.name)}</div>
-          <div class="meta">${esc(p.brand)} · ${esc(p.category.name)}</div>
+          <div class="meta">${esc(p.brand)} · ${esc(categoryNames(p))}</div>
         </div>
         <div class="end"><div class="sum">${esc(price)}</div>${tag}</div>
       </button>`;
@@ -401,6 +402,28 @@
     state.categories
       .map((c) => `<option value="${esc(c.id)}"${c.id === selected ? ' selected' : ''}>${esc(c.name)}${c.isActive ? '' : ' (faol emas)'}</option>`)
       .join('');
+
+  /** "Shampun, Erkaklar": main category first, then the extra ones. */
+  function categoryNames(p) {
+    const extra = (p.extraCategoryIds || [])
+      .map((id) => state.categories.find((c) => c.id === id))
+      .filter(Boolean)
+      .map((c) => c.name);
+    return [p.category.name, ...extra].join(', ');
+  }
+
+  /** Checkboxes for the extra categories; the main category's box is disabled. */
+  function extraCategoryPicks(mainId, extraIds) {
+    const extra = new Set(extraIds);
+    return state.categories
+      .map((c) => {
+        const isMain = c.id === mainId;
+        return `<label class="cat-pick${isMain ? ' main' : ''}">
+          <input type="checkbox" data-extra-cat="${esc(c.id)}"${extra.has(c.id) || isMain ? ' checked' : ''}${isMain ? ' disabled' : ''}>
+          <span>${esc(c.name)}${c.isActive ? '' : ' (faol emas)'}</span></label>`;
+      })
+      .join('');
+  }
 
   function paintProducts() {
     const p = state.products;
@@ -450,7 +473,9 @@
     return `
       <div class="field"><label for="pName">Nomi</label><input id="pName" maxlength="128" value="${esc(p ? p.name : '')}"></div>
       <div class="field"><label for="pBrand">Brend</label><input id="pBrand" maxlength="64" value="${esc(p ? p.brand : '')}"></div>
-      <div class="field"><label for="pCategory">Kategoriya</label><select id="pCategory">${categoryOptions(p ? p.category.id : '', false)}</select></div>
+      <div class="field"><label for="pCategory">Asosiy kategoriya</label><select id="pCategory">${categoryOptions(p ? p.category.id : '', false)}</select></div>
+      <div class="field"><span class="label">Qo'shimcha kategoriyalar <small>(masalan: Shampun + Erkaklar)</small></span>
+        <div class="cat-picks" id="pExtraCats">${extraCategoryPicks(p ? p.category.id : (state.categories[0] || {}).id, p ? p.extraCategoryIds : [])}</div></div>
       <div class="field"><label for="pDesc">Tavsif</label><textarea id="pDesc" rows="4" maxlength="2000">${esc(p ? p.description : '')}</textarea></div>`;
   }
 
@@ -459,6 +484,7 @@
       name: $('#pName').value.trim(),
       brand: $('#pBrand').value.trim(),
       categoryId: $('#pCategory').value,
+      extraCategoryIds: $('[data-extra-cat]:checked:not(:disabled)').map((el) => el.dataset.extraCat),
       description: $('#pDesc').value.trim(),
     };
     if (body.name.length < 2 || body.brand.length < 1 || !body.categoryId) {
@@ -820,6 +846,11 @@
     if (e.target.id === 'productCategory') {
       state.products.categoryId = e.target.value;
       renderProducts();
+    } else if (e.target.id === 'pCategory') {
+      // New main category: it can't also be an extra one.
+      const box = $('#pExtraCats');
+      const checked = $('[data-extra-cat]:checked:not(:disabled)', box).map((el) => el.dataset.extraCat);
+      box.innerHTML = extraCategoryPicks(e.target.value, checked);
     } else if (e.target.id === 'pPhoto' && state.product && e.target.files[0]) {
       // Editing an existing product: upload straight away.
       toast('Rasm yuklanmoqda…');

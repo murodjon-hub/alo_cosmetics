@@ -19,6 +19,7 @@ export function serializeAdminProduct(p: ProductWithVariants) {
     description: p.description,
     isActive: p.isActive,
     category: { id: p.category.id, name: p.category.name },
+    extraCategoryIds: p.extraCategoryIds ?? [],
     hasPhoto: Boolean(p.photoFileId),
     updatedAt: p.updatedAt.toISOString(),
     variants: p.variants.map((v) => ({ id: v.id, sizeMl: v.sizeMl, price: v.price, stock: v.stock, isActive: v.isActive })),

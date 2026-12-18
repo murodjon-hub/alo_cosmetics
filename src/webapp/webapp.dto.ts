@@ -1,10 +1,19 @@
-import { Type } from 'class-transformer';
-import { IsInt, IsOptional, IsString, IsUUID, Length, Matches, Max, MaxLength, Min } from 'class-validator';
+import { Transform, Type } from 'class-transformer';
+import { ArrayMaxSize, IsArray, IsInt, IsOptional, IsString, IsUUID, Length, Matches, Max, MaxLength, Min } from 'class-validator';
+import { MAX_FILTER_CATEGORIES } from '../modules/products/products.service';
 
 export class ProductQueryDto {
   @IsOptional()
   @IsUUID()
   categoryId?: string;
+
+  /** Comma-separated category ids; products must be in all of them. */
+  @IsOptional()
+  @Transform(({ value }) => (typeof value === 'string' ? value.split(',').filter(Boolean) : value))
+  @IsArray()
+  @ArrayMaxSize(MAX_FILTER_CATEGORIES)
+  @IsUUID('all', { each: true })
+  categoryIds?: string[];
 
   @IsOptional()
   @IsString()

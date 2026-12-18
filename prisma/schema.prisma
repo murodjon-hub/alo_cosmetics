@@ -68,7 +68,10 @@ model Category {
 
 model Product {
   id          String   @id @default(uuid()) @map("_id")
-  categoryId  String
+  categoryId  String // main category (shown on the product card)
+  // Additional categories, e.g. a men's shampoo: main "Shampun", extra "Erkaklar".
+  // Plain id list (no relation); the main category is never repeated here.
+  extraCategoryIds String[] @default([])
   name        String
   brand       String
   description String   @default("")

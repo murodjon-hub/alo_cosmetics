@@ -2,6 +2,7 @@ import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   ArrayMinSize,
+  IsArray,
   IsInt,
   IsOptional,
   IsString,
@@ -12,6 +13,8 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
+
+export const MAX_EXTRA_CATEGORIES = 20;
 
 export class VariantInputDto {
   @IsInt()
@@ -33,6 +36,12 @@ export class VariantInputDto {
 export class CreateProductDto {
   @IsUUID()
   categoryId: string;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(MAX_EXTRA_CATEGORIES)
+  @IsUUID('all', { each: true })
+  extraCategoryIds?: string[];
 
   @IsString()
   @Length(2, 128)
@@ -62,6 +71,12 @@ export class UpdateProductDto {
   @IsOptional()
   @IsUUID()
   categoryId?: string;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(MAX_EXTRA_CATEGORIES)
+  @IsUUID('all', { each: true })
+  extraCategoryIds?: string[];
 
   @IsOptional()
   @IsString()
